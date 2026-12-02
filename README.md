@@ -25,28 +25,33 @@ web/       Next.js 15 (App Router, server-side rendering kvôli SEO)
 
 ## Lokálny štart
 
+Potrebuješ **Docker Desktop**, **Node.js 20+** a **Python 3.11+**. Potom stačí jeden príkaz:
+
 ```bash
-# 1) databáza (alebo Supabase projekt)
-createdb adresar
-psql adresar -f supabase/migrations/20261202000000_init.sql
-export DATABASE_URL=postgresql://localhost/adresar
+git clone https://github.com/filipadamovic-del/firemny-adresar.git
+cd firemny-adresar
+git checkout claude/firemny-adresar-projekt-1qxebj   # kým nie je PR zlúčený
+./scripts/dev.sh
+```
 
-# 2) dáta
+Skript urobí toto:
+- spustí Postgres v Dockeri (port 54329) a aplikuje migrácie,
+- naimportuje kategórie, lekárov z ÚDZS a firmy zo zmien v RPO za posledných 30 dní (~14 000 subjektov, cca 2 minúty),
+- spustí web na **http://localhost:3000**.
+
+Ďalšie spustenia import preskočia. `./scripts/dev.sh --reimport` stiahne dáta znova a `./scripts/dev.sh --reset` zmaže databázu.
+
+Na Windowse spusti skript v Git Bash alebo WSL.
+
+Ďalšie príkazy:
+
+```bash
 cd scraper
-python -m venv .venv && . .venv/bin/activate
-pip install -e '.[dev]'
-python -m adresar seed
-python -m adresar import-rpo --download     # firmy a živnostníci v Bratislave
-python -m adresar import-pzs --download     # lekári a ambulancie
-python -m adresar enrich --limit 500        # Scrapling: kontakty z webov
-python -m adresar discover --limit 500      # Scrapling: nájdi chýbajúce weby
-pytest
-
-# 3) web
-cd ../web
-cp .env.example .env.local   # nastav DATABASE_URL
-npm install
-npm run dev                  # http://localhost:3000
+export DATABASE_URL=postgresql://postgres:postgres@localhost:54329/adresar
+.venv/bin/python -m adresar import-rpo --download     # celá Bratislava (~1 GB, desiatky minút)
+.venv/bin/python -m adresar enrich --limit 500        # Scrapling: kontakty z webov
+.venv/bin/python -m adresar discover --limit 500      # Scrapling: nájdi chýbajúce weby
+.venv/bin/python -m pytest
 ```
 
 ## Nasadenie

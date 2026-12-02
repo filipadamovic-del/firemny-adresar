@@ -30,6 +30,8 @@ def main(argv: list[str] | None = None) -> None:
                      help="lokálny JSON/JSON.gz dávkový súbor RPO (dá sa zadať viackrát)")
     rpo.add_argument("--download", action="store_true", help="stiahni aktuálne dávkové súbory RPO")
     rpo.add_argument("--limit", type=int, default=None)
+    rpo.add_argument("--sample-days", type=int, default=None,
+                     help="iba posledných N denných súborov (rýchla ukážka na vývoj)")
 
     pzs = sub.add_parser("import-pzs", help="Register poskytovateľov zdravotnej starostlivosti")
     pzs.add_argument("--file", action="append", default=[], help="lokálny CSV/XLSX/JSON súbor")
@@ -59,7 +61,8 @@ def main(argv: list[str] | None = None) -> None:
             print("Počty prepočítané.")
         elif args.cmd == "import-rpo":
             from .importers import rpo
-            stats = rpo.run(conn, files=args.file, download=args.download, limit=args.limit)
+            stats = rpo.run(conn, files=args.file, download=args.download or bool(args.sample_days),
+                           limit=args.limit, sample_days=args.sample_days)
             db.refresh_counts(conn)
             print(stats)
         elif args.cmd == "import-pzs":

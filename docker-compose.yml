@@ -1,0 +1,23 @@
+# Lokálna databáza na vývoj. Spustenie celého projektu: ./scripts/dev.sh
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: adresar
+    ports:
+      - "54329:5432"
+    volumes:
+      - adresar-db:/var/lib/postgresql/data
+      # spustí sa iba pri prvom štarte (prázdny volume)
+      - ./supabase/migrations/20261202000000_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./supabase/migrations/20261203000000_lockdown.sql:/docker-entrypoint-initdb.d/02_lockdown.sql:ro
+      - ./scripts/dev-db-user.sql:/docker-entrypoint-initdb.d/03_dev_user.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "adresar"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  adresar-db:

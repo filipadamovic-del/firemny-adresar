@@ -221,7 +221,14 @@ def import_file(up: Upserter, path: str, limit: int | None = None, commit_every:
     return n
 
 
-def run(conn, files: list[str], download: bool = False, limit: int | None = None) -> dict:
+def sample_files(days: int) -> list[str]:
+    """Posledných N denných súborov – malá ukážka reálnych dát na lokálny vývoj."""
+    daily = sorted(k for k in list_bucket("batch-daily/") if k.endswith(".json.gz"))
+    return daily[-days:]
+
+
+def run(conn, files: list[str], download: bool = False, limit: int | None = None,
+        sample_days: int | None = None) -> dict:
     up = Upserter(conn)
     total = 0
     if files:
@@ -231,7 +238,7 @@ def run(conn, files: list[str], download: bool = False, limit: int | None = None
                 break
     elif download:
         with tempfile.TemporaryDirectory(prefix="rpo-") as tmp:
-            for key in latest_files():
+            for key in (sample_files(sample_days) if sample_days else latest_files()):
                 path = download_file(key, tmp)
                 try:
                     total += import_file(up, path, limit=limit and limit - total)
