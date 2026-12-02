@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
+import { TRAP_PATH } from "@/lib/guard/trap";
 import "./globals.css";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -44,10 +45,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         </header>
         <main className="flex-1">{children}</main>
+        {/* Pasca na boty – človek ju nevidí ani na ňu nedotabuje, robots.txt ju zakazuje */}
+        <a href={TRAP_PATH} rel="nofollow" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>
+          Export kontaktov
+        </a>
         <footer className="mt-16 border-t border-line bg-white">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted sm:flex-row sm:justify-between">
             <p>Údaje pochádzajú z verejných registrov (RPO, register poskytovateľov zdravotnej starostlivosti) a z webov subjektov.</p>
             <div className="flex gap-4">
+              <Link href="/podmienky" className="hover:text-ink">Podmienky používania</Link>
               <Link href="/ochrana-udajov" className="hover:text-ink">Ochrana údajov</Link>
               <Link href="/nahlasit" className="hover:text-ink">Nahlásiť chybu</Link>
             </div>

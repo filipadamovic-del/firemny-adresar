@@ -80,3 +80,16 @@ export function plural(n: number, one: string, few: string, many: string): strin
 export function formatCount(n: number): string {
   return new Intl.NumberFormat("sk-SK").format(n);
 }
+
+/** „+421905123456“ → „+421 905 ••• •••“ (plné číslo sa do HTML nedostane). */
+export function maskPhone(e164: string): string {
+  const f = formatPhone(e164);
+  if (f.startsWith("+421 2 ")) return "+421 2 •••• ••••";
+  return f.slice(0, 8) + " ••• •••";
+}
+
+/** „info@firma.sk“ → „i•••@firma.sk“ */
+export function maskEmail(email: string): string {
+  const [user, domain] = email.split("@");
+  return `${user.slice(0, 1)}•••@${domain ?? ""}`;
+}

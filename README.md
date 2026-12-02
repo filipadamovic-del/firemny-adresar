@@ -55,6 +55,30 @@ npm run dev                  # http://localhost:3000
 - **Web:** Vercel s root directory `web/` a env premennými `DATABASE_URL` a `NEXT_PUBLIC_SITE_URL`.
 - **Aktualizácia dát:** `.github/workflows/data.yml`. Registre sa obnovujú týždenne, Scrapling beží denne po dávkach. Workflow potrebuje secret `DATABASE_URL`.
 
+## Ochrana proti scrapingu
+
+Úplne zabrániť sťahovaniu verejnej stránky nejde, lebo čo vidí človek alebo Google, môže vidieť aj bot. Cieľ je, aby hromadné kopírovanie bolo pomalé, drahé a odhaliteľné. Ochrana má tieto vrstvy:
+
+| Vrstva | Čo robí | Kde |
+|---|---|---|
+| **Databáza** | Verejné Supabase API (`anon`, `authenticated`) nemá žiadne práva. Web používa vlastnú rolu `adresar_web` iba na čítanie + vkladanie žiadostí, s limitom 5 s na dopyt. | `supabase/migrations/20261203000000_lockdown.sql` |
+| **Limity na IP** | Stránky: 40/min, 400/hod a 1 500/deň. Po prekročení denného limitu je IP zablokovaná do konca dňa. Našepkávač aj kontakty majú vlastné limity. | `web/src/middleware.ts` |
+| **Kontakty** | Telefóny a e-maily nie sú v HTML ani v JSON-LD. Zobrazia sa až po kliknutí cez `/api/kontakt` s limitom 20 za 10 min a 80 za deň na IP. | `ContactReveal.tsx`, `api/kontakt` |
+| **Boty** | Blokuje HTTP knižnice (requests, curl, Scrapy, Scrapling…), headless prehliadače a AI/SEO crawlery. Falošný Googlebot (bez overenia cez DNS) dostane 403. | `lib/guard/bots.ts` |
+| **Pasca** | Neviditeľný odkaz zakázaný v `robots.txt`. Kto ho otvorí, je bot, ktorý ignoruje pravidlá, a dostane IP blok na 7 dní. | `lib/guard/trap.ts` |
+| **Stránkovanie** | Najviac 10 strán výsledkov (200 záznamov) na jedno hľadanie, takže sa nedá prelistovať celá databáza. | `lib/queries.ts` |
+| **Sitemap** | So `SITEMAP_TOKEN` nie sú detaily firiem vo verejnom `/sitemap.xml`, iba v tajnom sitemape zadanom do Search Console. | `app/sitemaps/[file]` |
+| **Právo** | Podmienky používania zakazujú scraping a odvolávajú sa na ochranu databázy (zákon č. 185/2015 Z. z.). | `/podmienky` |
+
+**Overené vyhľadávače** (Google, Bing, Seznam…) idú bez limitov, aby neutrpelo SEO.
+
+**Pri nasadení:**
+1. Spusti lockdown migráciu. Potom `create user adresar_web_app password '…' in role adresar_web;` a `alter role adresar_web_app set statement_timeout = '5s';`. Web pripoj cez tohto používateľa, **nie cez `postgres`**.
+2. V Supabase nikde nepoužívaj `anon` kľúč na klientovi. Ideálne vypni Data API (Settings → API), web ho nepotrebuje.
+3. Nastav Upstash Redis (`UPSTASH_REDIS_REST_*`), inak limity platia len v rámci jednej inštancie.
+4. Odporúčam doménu za **Cloudflare**: Bot Fight Mode, rate-limit pravidlo na `/api/*` a Managed Challenge pre podozrivé ASN (dátové centrá). To zastaví aj boty s rotujúcimi IP, ktoré aplikácia sama nerozozná. Middleware berie IP z `cf-connecting-ip`.
+5. Vygeneruj `SITEMAP_TOKEN` (napr. `openssl rand -hex 16`) a adresu `/sitemaps/<token>.xml` zadaj do Google Search Console a Bing Webmaster Tools.
+
 ## GDPR
 
 Pri lekároch a živnostníkoch ide o osobné údaje. Právny základ je oprávnený záujem a v projekte je naň pripravené:

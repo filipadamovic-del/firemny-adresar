@@ -56,6 +56,6 @@ export function parseSearchParams(sp: Raw): UrlParams {
     openNow: get("otvorene") === "1",
     hasPhone: get("telefon") === "1",
     hasWeb: get("web") === "1",
-    page: Number.isFinite(page) && page > 0 ? Math.min(page, 500) : 1,
+    page: Number.isFinite(page) && page > 0 ? Math.min(page, 10) : 1,
   };
 }

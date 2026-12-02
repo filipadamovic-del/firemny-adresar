@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flag, Globe, Mail, MapPin, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { Flag, Globe, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { ContactReveal } from "@/components/ContactReveal";
 import { Badge } from "@/components/ResultCard";
 import { getSimilar, getSubject } from "@/lib/queries";
 import {
@@ -9,10 +10,11 @@ import {
   DAY_NAMES,
   displayUrl,
   formatAddress,
-  formatPhone,
   INSURERS,
   isOpenNow,
   KIND_LABEL,
+  maskEmail,
+  maskPhone,
   nowInBratislava,
 } from "@/lib/format";
 import { buildUrl } from "@/lib/urls";
@@ -36,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description:
       s.description ??
       `${s.name}${s.category ? `, ${s.category.toLowerCase()}` : ""}. Adresa: ${formatAddress(s)}.${
-        s.phones[0] ? ` Telefón: ${formatPhone(s.phones[0])}.` : ""
+        s.phones[0] ? " Telefón a kontakty na stránke." : ""
       }`,
     alternates: { canonical: `/firma/${s.slug}` },
   };
@@ -57,8 +59,7 @@ export default async function SubjectPage({ params }: Props) {
     "@type": isHealth ? (s.doctor_name ? "Physician" : "MedicalClinic") : "LocalBusiness",
     name: s.name,
     url: s.website ?? undefined,
-    telephone: s.phones[0],
-    email: s.emails[0],
+    // telefón a e-mail zámerne nie sú v JSON-LD – scrapery ho čítajú ako prvé
     taxID: s.ico ?? undefined,
     address: {
       "@type": "PostalAddress",
@@ -150,16 +151,11 @@ export default async function SubjectPage({ params }: Props) {
                   </a>
                 </Item>
               )}
-              {s.phones.map((p) => (
-                <Item key={p} icon={<Phone className="size-5" />} label="Telefón">
-                  <a href={`tel:${p}`} className="font-medium hover:text-brand-600">{formatPhone(p)}</a>
-                </Item>
-              ))}
-              {s.emails.map((e) => (
-                <Item key={e} icon={<Mail className="size-5" />} label="E-mail">
-                  <a href={`mailto:${e}`} className="hover:text-brand-600">{e}</a>
-                </Item>
-              ))}
+              <ContactReveal
+                slug={s.slug}
+                phonePreview={s.phones.map(maskPhone)}
+                emailPreview={s.emails.map(maskEmail)}
+              />
               {s.website && (
                 <Item icon={<Globe className="size-5" />} label="Web">
                   <a href={s.website} target="_blank" rel="nofollow noopener" className="hover:text-brand-600">

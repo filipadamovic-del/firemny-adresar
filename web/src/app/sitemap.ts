@@ -18,12 +18,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     sql<{ slug: string }[]>`select slug from districts`,
   ]);
   const cats = [...new Set(combos.map((c) => c.cat))];
+  // So SITEMAP_TOKEN sú detaily firiem iba v tajnom sitemape (app/sitemaps/[file]),
+  // aby verejný /sitemap.xml nebol hotový zoznam všetkého na stiahnutie.
+  const hideSubjects = !!process.env.SITEMAP_TOKEN;
   // Google: max 50 000 URL na sitemap. Pri raste rozdeliť cez generateSitemaps().
   return [
     { url: `${BASE}/`, changeFrequency: "daily", priority: 1 },
     ...cats.map((c) => ({ url: `${BASE}/bratislava/${c}`, priority: 0.8 })),
     ...combos.filter((c) => c.mc).map((c) => ({ url: `${BASE}/bratislava/${c.cat}/${c.mc}`, priority: 0.7 })),
     ...districts.map((d) => ({ url: `${BASE}/bratislava/mestska-cast/${d.slug}`, priority: 0.6 })),
-    ...subjects.map((s) => ({ url: `${BASE}/firma/${s.slug}`, lastModified: s.updated_at, priority: 0.5 })),
+    ...(hideSubjects ? [] : subjects.map((s) => ({ url: `${BASE}/firma/${s.slug}`, lastModified: s.updated_at, priority: 0.5 }))),
   ];
 }

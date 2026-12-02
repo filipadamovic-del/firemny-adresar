@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Globe, MapPin, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { Globe, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { ContactReveal } from "./ContactReveal";
 import type { SubjectRow } from "@/lib/queries";
-import { displayUrl, formatAddress, formatPhone, INSURERS, isOpenNow } from "@/lib/format";
+import { displayUrl, formatAddress, INSURERS, isOpenNow, maskPhone } from "@/lib/format";
 
 export function ResultCard({ s }: { s: SubjectRow }) {
   const open = isOpenNow(s.opening_hours);
@@ -38,11 +39,7 @@ export function ResultCard({ s }: { s: SubjectRow }) {
           </Row>
         )}
         {s.phones[0] && (
-          <Row icon={<Phone className="size-4" />} label="Telefón">
-            <a href={`tel:${s.phones[0]}`} className="hover:text-brand-600">
-              {formatPhone(s.phones[0])}
-            </a>
-          </Row>
+          <ContactReveal slug={s.slug} phonePreview={[maskPhone(s.phones[0])]} emailPreview={[]} variant="card" />
         )}
         {s.website && (
           <Row icon={<Globe className="size-4" />} label="Web">

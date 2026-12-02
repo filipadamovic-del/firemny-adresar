@@ -109,6 +109,11 @@ export async function ResultsView({ params, title, intro, breadcrumbs }: Props) 
           )}
 
           <Pagination params={params} page={result.page} pages={result.pages} />
+          {result.truncated && result.page === result.pages && (
+            <p className="mt-4 text-center text-sm text-muted">
+              Zobrazujeme prvých {result.pages * 20} výsledkov. Spresnite hľadanie – zvoľte podkategóriu alebo mestskú časť.
+            </p>
+          )}
 
           {districtLinks.length > 0 && (
             <section className="mt-10">

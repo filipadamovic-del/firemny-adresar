@@ -49,6 +49,8 @@ export type SearchParams = {
 };
 
 export const PAGE_SIZE = 20;
+/** Viac strán výsledkov neukazujeme – zabráni prelistovaniu celej databázy. */
+export const MAX_PAGES = 10;
 
 // ---------------------------------------------------------------------------
 // Číselníky (cache na úrovni requestu)
@@ -121,7 +123,7 @@ export function toTsQuery(q: string): string | null {
 }
 
 export async function search(p: SearchParams) {
-  const page = Math.max(1, p.page ?? 1);
+  const page = Math.min(MAX_PAGES, Math.max(1, p.page ?? 1));
   const tsq = p.q ? toTsQuery(p.q) : null;
   const qn = p.q ? normalize(p.q.trim()) : null;
   const cat = p.category ? await getCategoryBySlug(p.category) : null;
@@ -168,7 +170,8 @@ export async function search(p: SearchParams) {
       where ${where}`,
   ]);
 
-  return { rows, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), category: cat, district: dist };
+  const allPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return { rows, total, page, pages: Math.min(allPages, MAX_PAGES), truncated: allPages > MAX_PAGES, category: cat, district: dist };
 }
 
 // ---------------------------------------------------------------------------
@@ -273,4 +276,11 @@ export async function createChangeRequest(input: {
 export async function getSitemapEntries() {
   return sql<{ slug: string; updated_at: Date }[]>`
     select slug, updated_at from subjects where is_active order by id limit 45000`;
+}
+
+/** Plné kontakty – iba pre /api/kontakt (s limitom), nikdy nie priamo do HTML. */
+export async function getContacts(slug: string) {
+  const [c] = await sql<{ phones: string[]; emails: string[] }[]>`
+    select phones, emails from subjects where slug = ${slug} and is_active`;
+  return c ?? null;
 }
