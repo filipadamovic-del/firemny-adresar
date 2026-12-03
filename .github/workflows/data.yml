@@ -1,0 +1,47 @@
+name: Aktualizácia dát
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"   # registre: každý pondelok 02:17 UTC
+    - cron: "43 3 * * *"   # Scrapling obohatenie: denne po dávkach
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Čo spustiť"
+        type: choice
+        options: [registre, obohatenie]
+        default: registre
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    defaults:
+      run:
+        working-directory: scraper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+
+      - name: Registre (RPO + PZS)
+        if: github.event.schedule == '17 2 * * 1' || inputs.job == 'registre'
+        run: |
+          python -m adresar seed
+          python -m adresar import-rpo --download
+          python -m adresar import-pzs --download
+
+      - name: Scrapling – kontakty z webov
+        if: github.event.schedule == '43 3 * * *' || inputs.job == 'obohatenie'
+        run: |
+          python -m adresar enrich --limit 3000
+          python -m adresar discover --limit 3000
